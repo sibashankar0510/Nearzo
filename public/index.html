@@ -88,7 +88,7 @@ let lang="hi",draft=null,photos=[],rec=null;
 
 const CAT={
 room:{e:"🏠",en:"Room",hi:"कमरा",gu:"રૂમ",st:"Occupied",k:["room","rent","kamra","kamre","flat","pg","hostel","कमरा","कमरे","रूम","किराया","રૂમ","રુમ","ભાડ"]},
-bicycle:{e:"🚲",en:"Bicycle",hi:"साइकिल",gu:"સાયકલ",st:"Sold",k:["cycle","bicycle","bike","साइकिल","સાયકલ"]},
+bicycle:{e:"🚲",en:"Bicycle",hi:"साइकिल",gu:"સાયકલ",st:"Sold",k:["cycle","bicycle","bike","साइकिल","સાયકલ","સાઇકલ"]},
 phone:{e:"📱",en:"Phone",hi:"फोन",gu:"ફોન",st:"Sold",k:["phone","mobile","iphone","smartphone","फोन","मोबाइल","ફોન","મોબાઇલ"]},
 furniture:{e:"🛋️",en:"Furniture",hi:"फर्नीचर",gu:"ફર્નિચર",st:"Sold",k:["furniture","sofa","bed","table","chair","almirah","फर्नीचर","सोफा","पलंग","ફર્નિચર","સોફા","પલંગ"]},
 service:{e:"🛠️",en:"Service",hi:"सेवा",gu:"સેવા",st:"Booked",k:["electrician","plumber","tutor","tuition","repair","mechanic","service","इलेक्ट्रीशियन","प्लंबर","ट्यूशन","ઇલેક્ટ્રિશિયન","પ્લંબર","ટ્યુશન"]}};
@@ -104,8 +104,11 @@ function money(t){
   const w=t.match(new RegExp("([^\\s\\d]+)\\s*"+H));
   return w&&NUM[w[1]]?NUM[w[1]]*1000:null;
 }
+// HOME command detection (Hindi/Gujarati/English)
+const HOME_RE=/^(home|ghar|घर|ઘર|હોમ|होम)\b/i;
 function parse(raw){
   const t=norm(raw);
+  if(HOME_RE.test(t.trim())) return{cat:null,area:null,price:null,fac:[],home:true};
   const cat=Object.keys(CAT).find(c=>CAT[c].k.some(k=>has(t,k)))||null;
   const area=Object.keys(AREAS).find(a=>AREAS[a].some(k=>has(t,k)))||null;
   const fac=Object.keys(FAC).filter(f=>FAC[f].some(k=>has(t,k)));
@@ -125,13 +128,24 @@ async function api(u,b){try{const r=await fetch(u,{method:b?"POST":"GET",headers
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",3500)}
 function say(m){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang=LANGS[lang].sr;speechSynthesis.speak(u)}catch(e){}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+// ============================================================
+// FIXED mic(): naya start par textarea clear, abort() use, auto-run hata
+// ============================================================
 function mic(btn,ta,fn){
   if(!SR){toast("Voice input is not available in this browser. Type instead, or open in Chrome.");ta.focus();return}
-  if(rec){rec.stop();return}
+  // agar pehle se chal raha hai to sirf band karo
+  if(rec){try{rec.abort()}catch(e){}rec=null;btn.classList.remove("on");return}
+  // ✅ naya mic start se pehle purana text clear
+  ta.value="";
   rec=new SR();rec.lang=LANGS[lang].sr;rec.interimResults=true;
   rec.onresult=e=>{ta.value=[...e.results].map(r=>r[0].transcript).join(" ")};
-  rec.onerror=e=>toast("Microphone: "+e.error+". You can type instead.");
-  rec.onend=()=>{btn.classList.remove("on");rec=null;if(ta.value.trim())fn()};
+  rec.onerror=e=>{toast("Microphone: "+e.error+". You can type instead.");btn.classList.remove("on");rec=null};
+  rec.onend=()=>{
+    btn.classList.remove("on");rec=null;
+    // ✅ auto-run nahi — user khud Search/Make button dabaye
+    if(ta.value.trim()) toast("Ready. Tap the button to continue.");
+  };
   try{rec.start();btn.classList.add("on")}catch(e){rec=null}
 }
 
@@ -147,9 +161,17 @@ function chips(p){
   return c.length?`<div class="u">Understood: ${c.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div>`:"";
 }
 
+// ============================================================
+// FIXED search(): home command par reset + tab, warna normal search
+// ============================================================
 async function search(){
   const q=$("#qf").value.trim();if(!q)return;
   const p=parse(q);
+  // ✅ "home" bola to find tab reset karo, search mat chalao
+  if(p.home){
+    $("#qf").value="";$("#uf").innerHTML="";$("#rf").innerHTML="";tab("find");
+    toast("Home. Speak or type what you need.");return;
+  }
   const r=await api("/api/listings?"+new URLSearchParams({cat:p.cat||"",max:p.price||"",fac:p.fac.join(",")}));
   if(!r)return;
   const near=p.area?r.filter(l=>l.area===p.area):r;
@@ -214,7 +236,7 @@ document.addEventListener("click",e=>{
   else if(x.id==="pub")publish();
   else if(x.id==="can"){draft=null;renderDraft()}
 });
-$("#lang").onchange=e=>{lang=e.target.value;if(rec)rec.stop();renderMine();renderDeals()};
+$("#lang").onchange=e=>{lang=e.target.value;if(rec){try{rec.abort()}catch(_){}}renderMine();renderDeals()};
 $("#mf").onclick=()=>mic($("#mf"),$("#qf"),search);
 $("#ms").onclick=()=>mic($("#ms"),$("#qs"),makeDraft);
 $("#sf").onclick=search;$("#ss").onclick=makeDraft;
