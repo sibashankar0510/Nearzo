@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nearzo – Just Speak. Find Nearby.</title>
+<style>
+:root{--bg:#eef3f0;--card:#fff;--ink:#14231f;--mut:#5d706a;--board:#12302b;--onboard:#f2f7f4;--acc:#f5a300;--onacc:#2a1c00;--line:#d5e0db;--ok:#1b7f4b;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1714;--card:#16251f;--ink:#eaf3ef;--mut:#9bb1a9;--board:#0a1f1b;--line:#27403a;--ok:#5fd397;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#0d1714;--card:#16251f;--ink:#eaf3ef;--mut:#9bb1a9;--board:#0a1f1b;--line:#27403a;--ok:#5fd397;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans","Noto Sans Devanagari","Noto Sans Gujarati",Segoe UI,sans-serif}
+header{background:var(--board);color:var(--onboard);padding:18px 16px 14px}
+.wrap{max-width:720px;margin:0 auto}
+h1{margin:0;font-size:30px;letter-spacing:-.5px}
+header p{margin:2px 0 12px;color:#b9cec6}
+select,input,textarea,button{font:inherit;color:inherit}
+select{background:#1d443d;color:var(--onboard);border:1px solid #2f5d54;border-radius:8px;padding:6px 10px}
+nav{display:flex;gap:4px;background:var(--board);padding:0 12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:#b9cec6;padding:12px 4px;cursor:pointer}
+nav button.on{color:#fff;border-color:var(--acc);font-weight:600}
+main{padding:16px;max-width:720px;margin:0 auto}
+.panel{display:none}.panel.on{display:block}
+.say{display:flex;gap:12px;align-items:center}
+.mic{flex:none;width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:var(--onacc);font-size:32px;cursor:pointer}
+.mic.on{animation:p 1s infinite;background:#ff6b3d}
+@keyframes p{50%{box-shadow:0 0 0 14px rgba(245,163,0,.25)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+textarea,input[type=text],input[type=number],select.f{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--board);color:var(--onboard);cursor:pointer;font-weight:600}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;margin:2px 4px 2px 0;background:var(--card);color:var(--mut)}
+.chip.try{cursor:pointer;color:var(--ink)}
+.chip.sel{background:var(--board);color:var(--onboard);border-color:var(--board);cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:46px;background:linear-gradient(135deg,#cfe7dd,#f6e2b0);overflow:hidden}
+.ph img{height:100%;width:33.4%;object-fit:cover}
+.cb{padding:12px 14px}
+.cb h3{margin:0;font-size:18px}
+.price{font-weight:700;color:var(--ok)}
+.badge{float:right;font-size:12px;border-radius:6px;padding:2px 8px;background:var(--ok);color:#fff}
+.badge.x{background:var(--bad)}
+.hint{color:var(--mut);font-size:14px;margin:6px 0}
+.u{background:var(--card);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;margin:10px 0}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:600px;margin:0 auto;background:var(--board);color:#fff;padding:12px 14px;border-radius:10px;display:none;z-index:9}
+.dl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.ok{color:var(--ok);font-weight:600}
+</style></head><body>
+<header><div class="wrap">
+<h1>Nearzo</h1><p>Just Speak. Find Nearby.</p>
+<select id="lang" aria-label="Language"><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option><option value="en">English</option></select>
+</div></header>
+<nav><button data-t="find" class="on">Find</button><button data-t="sell">Sell</button><button data-t="deals">Deals <span id="dc"></span></button></nav>
+<main>
+<section id="p-find" class="panel on">
+<div class="say"><button class="mic" id="mf" aria-label="Speak your search">🎙</button><div style="flex:1"><textarea id="qf" placeholder="Tap the mic and speak, or type here…"></textarea></div></div>
+<div class="row"><button class="btn" id="sf">Search</button></div>
+<div class="hint">Try:
+<span class="chip try" data-q="Mujhe Adajan mein 7,000 rupaye ke andar room chahiye">Adajan room under 7,000</span>
+<span class="chip try" data-q="મને વેસુમાં 5000 સુધી સાયકલ જોઈએ">વેસુ સાયકલ</span>
+<span class="chip try" data-q="मुझे 15 हज़ार के अंदर फोन चाहिए">15 हज़ार फोन</span>
+<span class="chip try" data-q="Vesu mein electrician chahiye">Vesu electrician</span></div>
+<div id="uf"></div><div id="rf"></div>
+</section>
+
+<section id="p-sell" class="panel">
+<div class="say"><button class="mic" id="ms" aria-label="Speak your listing">🎙</button><div style="flex:1"><textarea id="qs" placeholder="Say what you have: place, item, price…"></textarea></div></div>
+<div class="hint">Try: <span class="chip try" data-q="Mera Adajan mein ek room khali hai, rent 6,000 rupaye hai, AC aur wifi hai">Adajan room 6,000</span>
+<span class="chip try" data-q="मेरे पास वेसु में पुरानी साइकिल है, 2500 रुपये">Vesu साइकिल 2500</span></div>
+<div class="row"><label style="margin:0">Photos (up to 3)</label><input type="file" id="ph" accept="image/*" multiple></div>
+<div class="row"><button class="btn" id="ss">Make my listing</button></div>
+<div id="draft"></div>
+<h3>Your listings</h3><div id="mine"></div>
+</section>
+
+<section id="p-deals" class="panel"><p class="hint">A listing becomes Occupied, Sold or Booked only after the buyer and the seller both confirm. Buyer and seller confirm from their own phones. Demo listings let you play both sides.</p><div id="dl"></div></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LANGS={hi:{sr:"hi-IN"},gu:{sr:"gu-IN"},en:{sr:"en-IN"}};
+let lang="hi",draft=null,photos=[],rec=null;
+
+const CAT={
+room:{e:"🏠",en:"Room",hi:"कमरा",gu:"રૂમ",st:"Occupied",k:["room","rent","kamra","kamre","flat","pg","hostel","कमरा","कमरे","रूम","किराया","રૂમ","રુમ","ભાડ"]},
+bicycle:{e:"🚲",en:"Bicycle",hi:"साइकिल",gu:"સાયકલ",st:"Sold",k:["cycle","bicycle","bike","साइकिल","સાયકલ"]},
+phone:{e:"📱",en:"Phone",hi:"फोन",gu:"ફોન",st:"Sold",k:["phone","mobile","iphone","smartphone","फोन","मोबाइल","ફોન","મોબાઇલ"]},
+furniture:{e:"🛋️",en:"Furniture",hi:"फर्नीचर",gu:"ફર્નિચર",st:"Sold",k:["furniture","sofa","bed","table","chair","almirah","फर्नीचर","सोफा","पलंग","ફર્નિચર","સોફા","પલંગ"]},
+service:{e:"🛠️",en:"Service",hi:"सेवा",gu:"સેવા",st:"Booked",k:["electrician","plumber","tutor","tuition","repair","mechanic","service","इलेक्ट्रीशियन","प्लंबर","ट्यूशन","ઇલેક્ટ્રિશિયન","પ્લંબર","ટ્યુશન"]}};
+const AREAS={Adajan:["adajan","अडाजण","अडाजन","અડાજણ"],Vesu:["vesu","वेसु","વેસુ"],Piplod:["piplod","पिपलोद","પીપલોદ"],Varachha:["varachha","varachcha","वराछा","વરાછા"],Katargam:["katargam","कतारगाम","કતારગામ"],Udhna:["udhna","उधना","ઉધના"],Althan:["althan","अलथान","અલથાણ"],Athwa:["athwa","अठवा","અઠવા"],Citylight:["citylight","city light","सिटीलाइट","સિટીલાઇટ"],Pal:["pal","पाल","પાલ"],Rander:["rander","रांदेर","રાંદેર"]};
+const FAC={AC:["ac","a.c","एसी","એસી"],WiFi:["wifi","wi-fi","वाईफाई","वाइफाई","વાઇફાઇ"],Furnished:["furnished","फर्निश","ફર્નિશ"],"Attached bath":["attached","bathroom","बाथरूम","બાથરૂમ"],Kitchen:["kitchen","किचन","કિચન","રસોડ"],Parking:["parking","पार्किंग","પાર્કિંગ"],Tiffin:["tiffin","टिफिन","ટિફિન"]};
+const NUM={ek:1,"एक":1,"એક":1,do:2,be:2,"दो":2,"બે":2,teen:3,tran:3,"तीन":3,"ત્રણ":3,char:4,chaar:4,"चार":4,"ચાર":4,panch:5,paanch:5,"पांच":5,"પાંચ":5,chhe:6,che:6,chah:6,"छह":6,"છ":6,saat:7,"सात":7,"સાત":7,aath:8,"आठ":8,"આઠ":8,nau:9,"नौ":9,"નવ":9,das:10,"दस":10,"દસ":10};
+const H="(?:hazaar|hajar|hazar|hajaar|thousand|हज़ार|हजार|હજાર|k(?![a-z]))";
+
+const has=(t,a)=>/[a-z]/.test(a)?new RegExp("\\b"+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(t):t.includes(a);
+const norm=s=>s.toLowerCase().replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).replace(/[૦-૯]/g,c=>c.charCodeAt(0)-2790);
+function money(t){
+  for(const m of t.matchAll(new RegExp("(\\d[\\d,]*)\\s*("+H+")?","g"))){let v=+m[1].replace(/,/g,"");if(m[2])v*=1000;if(v>=100)return v}
+  const w=t.match(new RegExp("([^\\s\\d]+)\\s*"+H));
+  return w&&NUM[w[1]]?NUM[w[1]]*1000:null;
+}
+function parse(raw){
+  const t=norm(raw);
+  const cat=Object.keys(CAT).find(c=>CAT[c].k.some(k=>has(t,k)))||null;
+  const area=Object.keys(AREAS).find(a=>AREAS[a].some(k=>has(t,k)))||null;
+  const fac=Object.keys(FAC).filter(f=>FAC[f].some(k=>has(t,k)));
+  return{cat,area,price:money(t),fac};
+}
+
+const T={
+hi:{found:(n,a)=>`${a?a+" में ":""}${n} विकल्प मिले।`,item:(l,i)=>`${i+1}. ${title(l)}, ${l.price} रुपये।`,none:"कोई विकल्प नहीं मिला। बजट या इलाका बदलकर देखें।",draft:l=>`लिस्टिंग तैयार है। ${title(l)}, ${l.price} रुपये। जाँचकर पब्लिश करें।`,miss:"कृपया चीज़, इलाका और कीमत बताएँ।",pub:"लिस्टिंग पब्लिश हो गई।",req:"रिक्वेस्ट भेज दी गई। विक्रेता की पुष्टि का इंतज़ार है।",done:s=>`दोनों ने पुष्टि की। अब यह ${s} है।`},
+gu:{found:(n,a)=>`${a?a+"માં ":""}${n} વિકલ્પ મળ્યા.`,item:(l,i)=>`${i+1}. ${title(l)}, ${l.price} રૂપિયા.`,none:"કોઈ વિકલ્પ મળ્યો નથી. બજેટ અથવા વિસ્તાર બદલો.",draft:l=>`લિસ્ટિંગ તૈયાર છે. ${title(l)}, ${l.price} રૂપિયા. તપાસીને પબ્લિશ કરો.`,miss:"કૃપા કરીને વસ્તુ, વિસ્તાર અને ભાવ કહો.",pub:"લિસ્ટિંગ પબ્લિશ થઈ ગયું.",req:"વિનંતી મોકલાઈ. વેચનારની પુષ્ટિની રાહ છે.",done:s=>`બંનેએ પુષ્ટિ કરી. હવે આ ${s} છે.`},
+en:{found:(n,a)=>`Found ${n} option${n==1?"":"s"}${a?" in "+a:""}.`,item:(l,i)=>`${i+1}. ${title(l)}, ${l.price} rupees.`,none:"No match found. Try a different budget or area.",draft:l=>`Your listing is ready: ${title(l)}, ${l.price} rupees. Please check and publish.`,miss:"Please tell me the item, the area and the price.",pub:"Listing published.",req:"Request sent. Waiting for the seller to confirm.",done:s=>`Both confirmed. This is now ${s}.`}};
+const title=l=>CAT[l.cat][lang]+" – "+l.area;
+const fmt=l=>"₹"+Number(l.price).toLocaleString("en-IN")+(l.cat==="room"?"/month":"");
+
+let UID;try{UID=localStorage.getItem("nz_u")||(Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem("nz_u",UID)}catch(e){UID="u"+Date.now()}
+async function api(u,b){try{const r=await fetch(u,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","X-User":UID},body:b?JSON.stringify(b):undefined});const j=await r.json();if(!r.ok){toast(j.error||"Something went wrong");return null}return j}catch(e){toast("Cannot reach the server. Start it with: node server.js");return null}}
+
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",3500)}
+function say(m){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang=LANGS[lang].sr;speechSynthesis.speak(u)}catch(e){}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function mic(btn,ta,fn){
+  if(!SR){toast("Voice input is not available in this browser. Type instead, or open in Chrome.");ta.focus();return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang=LANGS[lang].sr;rec.interimResults=true;
+  rec.onresult=e=>{ta.value=[...e.results].map(r=>r[0].transcript).join(" ")};
+  rec.onerror=e=>toast("Microphone: "+e.error+". You can type instead.");
+  rec.onend=()=>{btn.classList.remove("on");rec=null;if(ta.value.trim())fn()};
+  try{rec.start();btn.classList.add("on")}catch(e){rec=null}
+}
+
+function card(l,btn){
+  const ph=l.photos&&l.photos.length?l.photos.map(p=>`<img src="${p}" alt="">`).join(""):CAT[l.cat].e;
+  const gone=l.status!=="available";
+  return `<div class="card"><div class="ph">${ph}</div><div class="cb"><span class="badge ${gone?"x":""}">${gone?l.status:"Available"}</span>
+  <h3>${esc(title(l))}</h3><div class="price">${fmt(l)}</div><div>${l.fac.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>
+  <div class="hint">${esc(l.note||"")}</div>${btn&&!gone?`<button class="btn" data-req="${l.id}">Send request</button>`:""}</div></div>`;
+}
+function chips(p){
+  const c=[p.cat&&CAT[p.cat][lang],p.area,p.price&&"₹"+p.price.toLocaleString("en-IN"),...p.fac].filter(Boolean);
+  return c.length?`<div class="u">Understood: ${c.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div>`:"";
+}
+
+async function search(){
+  const q=$("#qf").value.trim();if(!q)return;
+  const p=parse(q);
+  const r=await api("/api/listings?"+new URLSearchParams({cat:p.cat||"",max:p.price||"",fac:p.fac.join(",")}));
+  if(!r)return;
+  const near=p.area?r.filter(l=>l.area===p.area):r;
+  const res=near.length?near:r;
+  let extra="";
+  if(p.area&&!near.length&&res.length)extra=`<p class="hint">Nothing in ${esc(p.area)} yet. Showing other areas.</p>`;
+  $("#uf").innerHTML=chips(p)+extra;
+  $("#rf").innerHTML=res.length?res.map(l=>card(l,true)).join(""):`<p class="hint">${T[lang].none}</p>`;
+  say(res.length?T[lang].found(res.length,near.length?p.area:null)+" "+res.slice(0,3).map(T[lang].item).join(" "):T[lang].none);
+}
+
+function makeDraft(){
+  const q=$("#qs").value.trim();if(!q)return;
+  const p=parse(q);
+  draft={cat:p.cat||"room",area:p.area||"",price:p.price||"",fac:p.fac,note:q};
+  renderDraft();
+  say(p.cat&&p.area&&p.price?T[lang].draft(draft):T[lang].miss);
+}
+function renderDraft(){
+  if(!draft){$("#draft").innerHTML="";return}
+  const d=draft;
+  $("#draft").innerHTML=`<div class="card"><div class="cb"><h3>Check your listing</h3>
+  <label>What is it?</label><select class="f" id="dc2">${Object.keys(CAT).map(c=>`<option value="${c}" ${c===d.cat?"selected":""}>${CAT[c].e} ${CAT[c].en}</option>`).join("")}</select>
+  <label>Area</label><input type="text" id="da" list="al" value="${esc(d.area)}"><datalist id="al">${Object.keys(AREAS).map(a=>`<option value="${a}">`).join("")}</datalist>
+  <label>Price in ₹</label><input type="number" id="dp" value="${d.price}">
+  <label>Facilities</label><div>${Object.keys(FAC).map(f=>`<span class="chip sel" data-f="${f}" style="${d.fac.includes(f)?"":"opacity:.4"}">${f}</span>`).join("")}</div>
+  <label>Details</label><textarea id="dn">${esc(d.note)}</textarea>
+  <div class="row"><button class="btn" id="pub">Publish</button><button class="btn sec" id="can">Cancel</button></div></div></div>`;
+}
+async function publish(){
+  const cat=$("#dc2").value,area=$("#da").value.trim(),price=+$("#dp").value;
+  if(!area||!price){toast("Add the area and the price first.");return}
+  const A=Object.keys(AREAS).find(a=>a.toLowerCase()===area.toLowerCase())||area;
+  const ok=await api("/api/listings",{cat,area:A,price,fac:draft.fac,note:$("#dn").value,photos});
+  if(!ok)return;
+  draft=null;photos=[];$("#qs").value="";$("#ph").value="";renderDraft();renderMine();toast("Published.");say(T[lang].pub);
+}
+async function renderMine(){const m=await api("/api/listings?mine=1")||[];$("#mine").innerHTML=m.length?m.map(l=>card(l,false)).join(""):`<p class="hint">Nothing here yet. Speak to add your first listing.</p>`}
+
+function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,420/i.width),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.6))};i.onerror=()=>res(null);i.src=r.result};r.readAsDataURL(f)})}
+
+async function renderDeals(){
+  const d=await api("/api/deals");if(!d)return;
+  $("#dc").textContent=d.filter(x=>!x.closed&&!(x.bConf&&x.sConf)).length||"";
+  $("#dl").innerHTML=d.length?d.map(x=>{const l=x.listing,done=x.bConf&&x.sConf;
+    return `<div class="card"><div class="cb"><h3>${esc(title(l))} · ${fmt(l)}</h3>
+    <div class="hint">${done?`<span class="ok">Confirmed by both. ${l.status}.</span>`:x.closed?"Closed. This listing is no longer available.":`Buyer ${x.bConf?"✓":"…"} · Seller ${x.sConf?"✓":"…"}`}</div>
+    ${x.closed||done?"":`<div class="dl">${x.canB?`<button class="btn" data-c="${x.id}:b">Confirm as buyer</button>`:""}${x.canS?`<button class="btn" data-c="${x.id}:s">Confirm as seller</button>`:""}</div>`}</div></div>`}).join(""):`<p class="hint">No requests yet. Find something and tap Send request.</p>`;
+}
+async function request(id){const r=await api("/api/deals",{lid:id});if(!r)return;tab("deals");renderDeals();say(T[lang].req)}
+async function confirmDeal(s){const[i,w]=s.split(":");const r=await api("/api/deals/"+i+"/confirm",{role:w});if(!r)return;if(r.bConf&&r.sConf)say(T[lang].done(r.listing.status));renderDeals();renderMine();if($("#rf").innerHTML)search()}
+
+function tab(t){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t))}
+
+document.addEventListener("click",e=>{
+  const x=e.target.closest("[data-t],[data-q],[data-req],[data-c],[data-f],#pub,#can");if(!x)return;
+  if(x.dataset.t)tab(x.dataset.t);
+  else if(x.dataset.q){const sell=$("#p-sell").classList.contains("on");(sell?$("#qs"):$("#qf")).value=x.dataset.q;sell?makeDraft():search()}
+  else if(x.dataset.req)request(+x.dataset.req);
+  else if(x.dataset.c)confirmDeal(x.dataset.c);
+  else if(x.dataset.f){const f=x.dataset.f;draft.fac=draft.fac.includes(f)?draft.fac.filter(y=>y!==f):[...draft.fac,f];x.style.opacity=draft.fac.includes(f)?1:.4}
+  else if(x.id==="pub")publish();
+  else if(x.id==="can"){draft=null;renderDraft()}
+});
+$("#lang").onchange=e=>{lang=e.target.value;if(rec)rec.stop();renderMine();renderDeals()};
+$("#mf").onclick=()=>mic($("#mf"),$("#qf"),search);
+$("#ms").onclick=()=>mic($("#ms"),$("#qs"),makeDraft);
+$("#sf").onclick=search;$("#ss").onclick=makeDraft;
+$("#ph").onchange=async e=>{photos=(await Promise.all([...e.target.files].slice(0,3).map(shrink))).filter(Boolean);toast(photos.length+" photo(s) added")};
+renderMine();renderDeals();setInterval(renderDeals,5000);
+</script></body></html>
