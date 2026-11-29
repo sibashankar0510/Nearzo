@@ -73,4 +73,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
   } catch (e) { fail(res, 400, "Bad request"); }
-}).listen(PORT, () => console.log("Nearzo running on http://localhost:" + PORT));
+}).listen(PORT, '0.0.0.0', () => console.log("Nearzo running on port " + PORT));
