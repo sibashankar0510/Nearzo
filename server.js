@@ -13,7 +13,6 @@ const body = req => new Promise((ok, no) => {
   req.on("data", d => { s += d; if (s.length > 2e6) { req.destroy(); no(); } });
   req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { no(); } });
 });
-// Seller seat: the owner. Seed (demo) listings have no real owner, so the buyer may play both sides.
 const isSeller = (l, d, uid) => l.owner === uid || (l.owner === "seed" && d.buyer === uid);
 const view = (d, uid) => {
   const l = db.listings.find(x => x.id === d.lid), { owner, ...pub } = l;
